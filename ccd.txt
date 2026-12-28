@@ -1,0 +1,97 @@
+/* All Rights Reserved - 2000  70分SYSLEVEL CCD.C檔*/
+
+/*--------------------------------------------------------------------------*/
+
+#include <stdio.h>
+#include <assert.h>
+#include "ff.h"
+#include "ccd.h"
+
+/*--------------------------------------------------------------------------*/
+
+#define SZ_ROW      64
+#define SZ_COL      (128 + 2)
+#define MAX_FILE_SZ 65536
+
+/*--------------------------------------------------------------------------*/
+
+static FILE *imageFileHandle;
+static FATFS fatfs;
+static FIL fil;
+static char fileBuf[MAX_FILE_SZ];
+static char buffer[SZ_ROW][SZ_COL];
+static unsigned rowIndex;
+static unsigned colIndex;
+
+/*--------------------------------------------------------------------------*/
+
+void CcdInitialize(const char *imageFileName) {
+    FRESULT res;
+    assert(imageFileName);
+
+    /* 掛載 SD 卡 */
+    res = f_mount(&fatfs, "0:/", 1);
+    assert(res == FR_OK);
+
+    /* 以唯讀方式開啟 image.txt */
+    res = f_open(&fil, imageFileName, FA_READ);
+    assert(res == FR_OK);
+
+    rowIndex = -1;
+    colIndex = -1;
+}
+/*--------------------------------------------------------------------------*/
+
+void CcdCapture(void) {
+    FRESULT res;
+    UINT bytesRead = 0;
+    char *ptr;
+    char *endPtr;
+    long pixel;
+
+    /* 回到檔案開頭並一次讀入記憶體緩衝區 */
+    res = f_lseek(&fil, 0);
+    assert(res == FR_OK);
+
+    res = f_read(&fil, fileBuf, MAX_FILE_SZ - 1, &bytesRead);
+    assert(res == FR_OK);
+    fileBuf[bytesRead] = '\0';  /* 補上字串結尾 */
+
+    ptr = fileBuf;
+    for (rowIndex = 0; rowIndex < SZ_ROW; rowIndex++) {
+        for (colIndex = 0; colIndex < SZ_COL; colIndex++) {
+            pixel = strtol(ptr, &endPtr, 10);
+            assert(endPtr != ptr);                  /* 確認有讀到數字 */
+            assert(pixel >= -128 && pixel <= 127);
+
+            buffer[rowIndex][colIndex] = (char)pixel;
+            ptr = endPtr;                           /* 移動指標到下一個數值前 */
+        }
+    }
+    rowIndex = 0;
+    colIndex = 0;
+}
+
+/*--------------------------------------------------------------------------*/
+
+char CcdPopPixel(void) {
+    
+    char pixel;
+    
+    //assert( imageFileHandle );
+    assert( rowIndex != -1 );
+    assert( colIndex != -1 );
+    
+    pixel = buffer[rowIndex][colIndex];
+    
+    if( ++colIndex == SZ_COL ) {
+        
+        colIndex = 0;
+        if( ++rowIndex == SZ_ROW ) {
+            
+            colIndex = -1;
+            rowIndex = -1;
+        }
+    }
+    return pixel;
+}

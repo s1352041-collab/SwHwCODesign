@@ -1,0 +1,14 @@
+/* uat.c - 70分階段版本 (UART printf 輸出) */
+
+#include <stdio.h>
+#include "uat.h"
+
+void UatInitialize(const char *outputFileName) {
+    /* 70分階段不寫入 SD 卡，留空即可（保留函式介面以免動到 main.c） */
+    (void)outputFileName;
+}
+
+void UatSend(char d) {
+    /* 若在 Tera Term / PuTTY 出現換行沒對齊，可改成 "%d\r\n" */
+    printf("%d\n", (int)d);
+}

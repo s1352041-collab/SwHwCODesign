@@ -1,0 +1,27 @@
+/* main.c - 70分階段版本 */
+
+#include <stdio.h>
+#include "uat.h"
+#include "ccd.h"
+#include "ccdpp.h"
+#include "codec.h"
+#include "cntrl.h"
+
+int main(void) {
+    const char *uatOutputFileName = "uat_out.txt";
+    const char *imageFileName = "image.txt";
+
+    /* initialize the models */
+    UatInitialize(uatOutputFileName);
+    CcdInitialize(imageFileName);
+    CcdppInitialize();
+    CodecInitialize();
+    CntrlInitialize();
+
+    /* simulate functionality */
+    CntrlCaputreImage();
+    CntrlCompressImage();
+    CntrlSendImage();
+
+    return 0;
+}
